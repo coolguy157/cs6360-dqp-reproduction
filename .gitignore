@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+sqlancer/
+logs/
+*.jar
+.DS_Store

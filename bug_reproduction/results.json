@@ -1,0 +1,2012 @@
+[
+  {
+    "id": "MySQL #106713",
+    "link": "https://bugs.mysql.com/bug.php?id=106713",
+    "dbms": "MySQL",
+    "affected_version": "8.0.28",
+    "observed_server_version": "8.0.28",
+    "docker_image": "mysql:8.0.28",
+    "title": "Incorrect Semi-join Execution",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "default (semijoin=on)",
+        "query": "SELECT t0.c0 FROM t0 WHERE t0.c0 IN (SELECT t0.c0 FROM t0 WHERE (t0.c0 NOT IN (SELECT t0.c0 FROM t0 WHERE t0.c0)) = (t0.c0));",
+        "explain_rows": [
+          [
+            "1",
+            "PRIMARY",
+            "<subquery2>",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "100.0",
+            "NULL"
+          ],
+          [
+            "1",
+            "PRIMARY",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "20.0",
+            "Using where; Using join buffer (hash join)"
+          ],
+          [
+            "2",
+            "MATERIALIZED",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "20.0",
+            "NULL"
+          ],
+          [
+            "3",
+            "DEPENDENT SUBQUERY",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "80.0",
+            "Using where"
+          ]
+        ],
+        "explain_table": "+----+--------------------+-------------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+\n| id | select_type        | table       | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra                                      |\n+----+--------------------+-------------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+\n| 1  | PRIMARY            | <subquery2> | NULL       | ALL  | NULL          | NULL | NULL    | NULL | NULL | 100.0    | NULL                                       |\n| 1  | PRIMARY            | t0          | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 20.0     | Using where; Using join buffer (hash join) |\n| 2  | MATERIALIZED       | t0          | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 20.0     | NULL                                       |\n| 3  | DEPENDENT SUBQUERY | t0          | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 80.0     | Using where                                |\n+----+--------------------+-------------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+",
+        "row_count": 2,
+        "rows_sample": [
+          [
+            "1985"
+          ],
+          [
+            "1996"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "1985"
+            ],
+            "count": 1
+          },
+          {
+            "row": [
+              "1996"
+            ],
+            "count": 1
+          }
+        ]
+      },
+      {
+        "label": "no_semijoin() hint",
+        "query": "SELECT t0.c0 FROM t0 WHERE t0.c0 IN (SELECT /*+ no_semijoin() */ t0.c0 FROM t0 WHERE (t0.c0 NOT IN (SELECT t0.c0 FROM t0 WHERE t0.c0)) = (t0.c0));",
+        "explain_rows": [
+          [
+            "1",
+            "PRIMARY",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "100.0",
+            "Using where"
+          ],
+          [
+            "2",
+            "SUBQUERY",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "20.0",
+            "Using where"
+          ],
+          [
+            "3",
+            "SUBQUERY",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "80.0",
+            "Using where"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+\n| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra       |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+\n| 1  | PRIMARY     | t0    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 100.0    | Using where |\n| 2  | SUBQUERY    | t0    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 20.0     | Using where |\n| 3  | SUBQUERY    | t0    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 5    | 80.0     | Using where |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+",
+        "row_count": 0,
+        "rows_sample": [],
+        "multiset": []
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "MySQL #109211",
+    "link": "https://bugs.mysql.com/bug.php?id=109211",
+    "dbms": "MySQL",
+    "affected_version": "8.0.31",
+    "observed_server_version": "8.0.31",
+    "docker_image": "mysql:8.0.31",
+    "title": "Incorrect Left Outer Join Execution",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "default (block_nested_loop=on / hash_join)",
+        "query": "SELECT t2.c0 FROM t2 CROSS JOIN t0 RIGHT OUTER JOIN t1 ON t1.c0 = t0.c0;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "100.0",
+            "NULL"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "100.0",
+            "Using join buffer (hash join)"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "3",
+            "100.0",
+            "Using where; Using join buffer (hash join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+\n| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra                                      |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+\n| 1  | SIMPLE      | t1    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 2    | 100.0    | NULL                                       |\n| 1  | SIMPLE      | t2    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 2    | 100.0    | Using join buffer (hash join)              |\n| 1  | SIMPLE      | t0    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 3    | 100.0    | Using where; Using join buffer (hash join) |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------------------+",
+        "row_count": 6,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "0"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "0"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "0"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "0"
+            ],
+            "count": 3
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      {
+        "label": "block_nested_loop=off",
+        "query": "SELECT t2.c0 FROM t2 CROSS JOIN t0 RIGHT OUTER JOIN t1 ON t1.c0 = t0.c0;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "100.0",
+            "NULL"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "100.0",
+            "NULL"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t0",
+            "NULL",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "3",
+            "100.0",
+            "Using where"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+\n| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra       |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+\n| 1  | SIMPLE      | t1    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 2    | 100.0    | NULL        |\n| 1  | SIMPLE      | t2    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 2    | 100.0    | NULL        |\n| 1  | SIMPLE      | t0    | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 3    | 100.0    | Using where |\n+----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+-------------+",
+        "row_count": 4,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "0"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "0"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "0"
+            ],
+            "count": 2
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "MDEV-28214",
+    "link": "https://jira.mariadb.org/browse/MDEV-28214",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "observed_server_version": "10.8.2-MariaDB-1:10.8.2+maria~focal",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling BKA and BKAH Join Algorithms",
+    "plans_differ": false,
+    "results_differ": false,
+    "reproduced": false,
+    "variants": [
+      {
+        "label": "default (join_cache_bka=on)",
+        "query": "SELECT t3.c0 FROM t3 RIGHT OUTER JOIN t4 ON t3.c1 = t4.c1 JOIN t2 ON t2.c1 = t4.c1 CROSS JOIN t1;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "index",
+            "PRIMARY",
+            "PRIMARY",
+            "402",
+            "NULL",
+            "1",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t4",
+            "eq_ref",
+            "PRIMARY",
+            "PRIMARY",
+            "402",
+            "repro_mdev_28214.t2.c1",
+            "1",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "1",
+            "Using where; Using join buffer (flat, BNL join)"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "6",
+            "Using join buffer (incremental, BNL join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+\n| id | select_type | table | type   | possible_keys | key     | key_len | ref                    | rows | Extra                                           |\n+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+\n| 1  | SIMPLE      | t2    | index  | PRIMARY       | PRIMARY | 402     | NULL                   | 1    | Using index                                     |\n| 1  | SIMPLE      | t4    | eq_ref | PRIMARY       | PRIMARY | 402     | repro_mdev_28214.t2.c1 | 1    | Using index                                     |\n| 1  | SIMPLE      | t3    | ALL    | NULL          | NULL    | NULL    | NULL                   | 1    | Using where; Using join buffer (flat, BNL join) |\n| 1  | SIMPLE      | t1    | ALL    | NULL          | NULL    | NULL    | NULL                   | 6    | Using join buffer (incremental, BNL join)       |\n+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+",
+        "row_count": 6,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 6
+          }
+        ]
+      },
+      {
+        "label": "join_cache_bka=off",
+        "query": "SELECT t3.c0 FROM t3 RIGHT OUTER JOIN t4 ON t3.c1 = t4.c1 JOIN t2 ON t2.c1 = t4.c1 CROSS JOIN t1;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "index",
+            "PRIMARY",
+            "PRIMARY",
+            "402",
+            "NULL",
+            "1",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t4",
+            "eq_ref",
+            "PRIMARY",
+            "PRIMARY",
+            "402",
+            "repro_mdev_28214.t2.c1",
+            "1",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "1",
+            "Using where; Using join buffer (flat, BNL join)"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "6",
+            "Using join buffer (incremental, BNL join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+\n| id | select_type | table | type   | possible_keys | key     | key_len | ref                    | rows | Extra                                           |\n+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+\n| 1  | SIMPLE      | t2    | index  | PRIMARY       | PRIMARY | 402     | NULL                   | 1    | Using index                                     |\n| 1  | SIMPLE      | t4    | eq_ref | PRIMARY       | PRIMARY | 402     | repro_mdev_28214.t2.c1 | 1    | Using index                                     |\n| 1  | SIMPLE      | t3    | ALL    | NULL          | NULL    | NULL    | NULL                   | 1    | Using where; Using join buffer (flat, BNL join) |\n| 1  | SIMPLE      | t1    | ALL    | NULL          | NULL    | NULL    | NULL                   | 6    | Using join buffer (incremental, BNL join)       |\n+----+-------------+-------+--------+---------------+---------+---------+------------------------+------+-------------------------------------------------+",
+        "row_count": 6,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 6
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "MDEV-28215",
+    "link": "https://jira.mariadb.org/browse/MDEV-28215",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "observed_server_version": "10.8.2-MariaDB-1:10.8.2+maria~focal",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling BNLH and BKAH Join Algorithms",
+    "plans_differ": true,
+    "results_differ": false,
+    "reproduced": false,
+    "variants": [
+      {
+        "label": "join_cache_level=4, join_cache_hashed=on",
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c0 = t2.c0;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "index",
+            "NULL",
+            "ic1",
+            "402",
+            "NULL",
+            "4",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "hash_ALL",
+            "NULL",
+            "#hash#$hj",
+            "402",
+            "repro_mdev_28215.t1.c0",
+            "5",
+            "Using where; Using join buffer (flat, BNLH join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+--------------------------------------------------+\n| id | select_type | table | type     | possible_keys | key       | key_len | ref                    | rows | Extra                                            |\n+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+--------------------------------------------------+\n| 1  | SIMPLE      | t1    | index    | NULL          | ic1       | 402     | NULL                   | 4    | Using index                                      |\n| 1  | SIMPLE      | t2    | hash_ALL | NULL          | #hash#$hj | 402     | repro_mdev_28215.t1.c0 | 5    | Using where; Using join buffer (flat, BNLH join) |\n+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+--------------------------------------------------+",
+        "row_count": 4,
+        "rows_sample": [
+          [
+            ""
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              ""
+            ],
+            "count": 1
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      {
+        "label": "join_cache_level=4, join_cache_hashed=off",
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c0 = t2.c0;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "index",
+            "NULL",
+            "ic1",
+            "402",
+            "NULL",
+            "4",
+            "Using index"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "5",
+            "Using where; Using join buffer (flat, BNL join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+-------+---------------+------+---------+------+------+-------------------------------------------------+\n| id | select_type | table | type  | possible_keys | key  | key_len | ref  | rows | Extra                                           |\n+----+-------------+-------+-------+---------------+------+---------+------+------+-------------------------------------------------+\n| 1  | SIMPLE      | t1    | index | NULL          | ic1  | 402     | NULL | 4    | Using index                                     |\n| 1  | SIMPLE      | t2    | ALL   | NULL          | NULL | NULL    | NULL | 5    | Using where; Using join buffer (flat, BNL join) |\n+----+-------------+-------+-------+---------------+------+---------+------+------+-------------------------------------------------+",
+        "row_count": 4,
+        "rows_sample": [
+          [
+            ""
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              ""
+            ],
+            "count": 1
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "MDEV-28216",
+    "link": "https://jira.mariadb.org/browse/MDEV-28216",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "observed_server_version": "10.8.2-MariaDB-1:10.8.2+maria~focal",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling Outer Join Operations",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "default (outer_join_with_cache=on)",
+        "query": "SELECT t3.c0 FROM t1 CROSS JOIN t2 LEFT OUTER JOIN t3 ON t2.c1 = t3.c1 WHERE (t1.c0 IN ((t2.c0 REGEXP t2.c1), t2.c0));",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            ""
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "Using where; Using join buffer (flat, BNL join)"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "index",
+            "ic0",
+            "ic0",
+            "401",
+            "NULL",
+            "4",
+            "Using where; Using index; Using join buffer (incremental, BNL join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+-------+---------------+------+---------+------+------+---------------------------------------------------------------------+\n| id | select_type | table | type  | possible_keys | key  | key_len | ref  | rows | Extra                                                               |\n+----+-------------+-------+-------+---------------+------+---------+------+------+---------------------------------------------------------------------+\n| 1  | SIMPLE      | t2    | ALL   | NULL          | NULL | NULL    | NULL | 2    |                                                                     |\n| 1  | SIMPLE      | t3    | ALL   | NULL          | NULL | NULL    | NULL | 2    | Using where; Using join buffer (flat, BNL join)                     |\n| 1  | SIMPLE      | t1    | index | ic0           | ic0  | 401     | NULL | 4    | Using where; Using index; Using join buffer (incremental, BNL join) |\n+----+-------------+-------+-------+---------------+------+---------+------+------+---------------------------------------------------------------------+",
+        "row_count": 3,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      {
+        "label": "outer_join_with_cache=off",
+        "query": "SELECT t3.c0 FROM t1 CROSS JOIN t2 LEFT OUTER JOIN t3 ON t2.c1 = t3.c1 WHERE (t1.c0 IN ((t2.c0 REGEXP t2.c1), t2.c0));",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            ""
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            "Using where"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "index",
+            "ic0",
+            "ic0",
+            "401",
+            "NULL",
+            "4",
+            "Using where; Using index; Using join buffer (flat, BNL join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+-------+---------------+------+---------+------+------+--------------------------------------------------------------+\n| id | select_type | table | type  | possible_keys | key  | key_len | ref  | rows | Extra                                                        |\n+----+-------------+-------+-------+---------------+------+---------+------+------+--------------------------------------------------------------+\n| 1  | SIMPLE      | t2    | ALL   | NULL          | NULL | NULL    | NULL | 2    |                                                              |\n| 1  | SIMPLE      | t3    | ALL   | NULL          | NULL | NULL    | NULL | 2    | Using where                                                  |\n| 1  | SIMPLE      | t1    | index | ic0           | ic0  | 401     | NULL | 4    | Using where; Using index; Using join buffer (flat, BNL join) |\n+----+-------------+-------+-------+---------------+------+---------+------+------+--------------------------------------------------------------+",
+        "row_count": 4,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "-323326722"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "-323326722"
+            ],
+            "count": 1
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "MDEV-29695",
+    "link": "https://jira.mariadb.org/browse/MDEV-29695",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.5",
+    "observed_server_version": "10.8.5-MariaDB-1:10.8.5+maria~ubu2204",
+    "docker_image": "mariadb:10.8.5",
+    "title": "Incorrect Join Execution When Controlling Join Cache",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "join_cache_level=7, join_cache_incremental=on",
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c1 = t2.c1 RIGHT OUTER JOIN t3 ON t1.c1 = t3.c1;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            ""
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "hash_ALL",
+            "NULL",
+            "#hash#$hj",
+            "119",
+            "repro_mdev_29695.t3.c1",
+            "3",
+            "Using where; Using join buffer (flat, BNLH join)"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "hash_ALL",
+            "NULL",
+            "#hash#$hj",
+            "25",
+            "repro_mdev_29695.t1.c1",
+            "1",
+            "Using where; Using join buffer (incremental, BNLH join)"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+---------------------------------------------------------+\n| id | select_type | table | type     | possible_keys | key       | key_len | ref                    | rows | Extra                                                   |\n+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+---------------------------------------------------------+\n| 1  | SIMPLE      | t3    | ALL      | NULL          | NULL      | NULL    | NULL                   | 2    |                                                         |\n| 1  | SIMPLE      | t1    | hash_ALL | NULL          | #hash#$hj | 119     | repro_mdev_29695.t3.c1 | 3    | Using where; Using join buffer (flat, BNLH join)        |\n| 1  | SIMPLE      | t2    | hash_ALL | NULL          | #hash#$hj | 25      | repro_mdev_29695.t1.c1 | 1    | Using where; Using join buffer (incremental, BNLH join) |\n+----+-------------+-------+----------+---------------+-----------+---------+------------------------+------+---------------------------------------------------------+",
+        "row_count": 3,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 3
+          }
+        ]
+      },
+      {
+        "label": "join_cache_level=7, join_cache_incremental=off",
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c1 = t2.c1 RIGHT OUTER JOIN t3 ON t1.c1 = t3.c1;",
+        "explain_rows": [
+          [
+            "1",
+            "SIMPLE",
+            "t3",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "2",
+            ""
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t1",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "3",
+            "Using where"
+          ],
+          [
+            "1",
+            "SIMPLE",
+            "t2",
+            "ALL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "NULL",
+            "1",
+            "Using where"
+          ]
+        ],
+        "explain_table": "+----+-------------+-------+------+---------------+------+---------+------+------+-------------+\n| id | select_type | table | type | possible_keys | key  | key_len | ref  | rows | Extra       |\n+----+-------------+-------+------+---------------+------+---------+------+------+-------------+\n| 1  | SIMPLE      | t3    | ALL  | NULL          | NULL | NULL    | NULL | 2    |             |\n| 1  | SIMPLE      | t1    | ALL  | NULL          | NULL | NULL    | NULL | 3    | Using where |\n| 1  | SIMPLE      | t2    | ALL  | NULL          | NULL | NULL    | NULL | 1    | Using where |\n+----+-------------+-------+------+---------------+------+---------+------+------+-------------+",
+        "row_count": 4,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 4
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "TiDB #33039",
+    "link": "https://github.com/pingcap/tidb/issues/33039",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "observed_server_version": "5.7.25-TiDB-v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Incorrect Merge Join Execution when transforming hash join to merge join",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "HASH_JOIN(t1, t3)",
+        "query": "SELECT /*+ hash_join(t1, t3)*/ t3.col2 FROM (t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id;",
+        "explain_rows": [
+          [
+            "HashJoin_17",
+            "15625.00",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33039.t2.id, repro_tidb__33039.t3.id)]"
+          ],
+          [
+            "\u251c\u2500TableReader_35(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_34"
+          ],
+          [
+            "\u2502 \u2514\u2500TableFullScan_34",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500HashJoin_28(Probe)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33039.t1.col1, repro_tidb__33039.t2.id)]"
+          ],
+          [
+            "  \u251c\u2500TableReader_33(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_32"
+          ],
+          [
+            "  \u2502 \u2514\u2500TableFullScan_32",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "  \u2514\u2500TableReader_31(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_30"
+          ],
+          [
+            "    \u2514\u2500TableFullScan_30",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+---------------------------+----------+-----------+---------------+---------------------------------------------------------------------------------+\n| id                        | estRows  | task      | access object | operator info                                                                   |\n+---------------------------+----------+-----------+---------------+---------------------------------------------------------------------------------+\n| HashJoin_17               | 15625.00 | root      |               | left outer join, equal:[eq(repro_tidb__33039.t2.id, repro_tidb__33039.t3.id)]   |\n| \u251c\u2500TableReader_35(Build)   | 10000.00 | root      |               | data:TableFullScan_34                                                           |\n| \u2502 \u2514\u2500TableFullScan_34      | 10000.00 | cop[tikv] | table:t3      | keep order:false, stats:pseudo                                                  |\n| \u2514\u2500HashJoin_28(Probe)      | 12500.00 | root      |               | left outer join, equal:[eq(repro_tidb__33039.t1.col1, repro_tidb__33039.t2.id)] |\n|   \u251c\u2500TableReader_33(Build) | 10000.00 | root      |               | data:TableFullScan_32                                                           |\n|   \u2502 \u2514\u2500TableFullScan_32    | 10000.00 | cop[tikv] | table:t2      | keep order:false, stats:pseudo                                                  |\n|   \u2514\u2500TableReader_31(Probe) | 10000.00 | root      |               | data:TableFullScan_30                                                           |\n|     \u2514\u2500TableFullScan_30    | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                  |\n+---------------------------+----------+-----------+---------------+---------------------------------------------------------------------------------+",
+        "row_count": 11,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            ">Aze9K"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              ">Aze9K"
+            ],
+            "count": 1
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 10
+          }
+        ]
+      },
+      {
+        "label": "MERGE_JOIN(t1, t3)",
+        "query": "SELECT /*+ merge_join(t1, t3)*/ t3.col2 FROM (t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id;",
+        "explain_rows": [
+          [
+            "MergeJoin_8",
+            "15625.00",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33039.t2.id, right key:repro_tidb__33039.t3.id"
+          ],
+          [
+            "\u251c\u2500TableReader_18(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_17"
+          ],
+          [
+            "\u2502 \u2514\u2500TableFullScan_17",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500MergeJoin_9(Probe)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33039.t1.col1, right key:repro_tidb__33039.t2.id"
+          ],
+          [
+            "  \u251c\u2500TableReader_15(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_14"
+          ],
+          [
+            "  \u2502 \u2514\u2500TableFullScan_14",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "  \u2514\u2500Sort_13(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "repro_tidb__33039.t1.col1"
+          ],
+          [
+            "    \u2514\u2500TableReader_12",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_11"
+          ],
+          [
+            "      \u2514\u2500TableFullScan_11",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+---------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+\n| id                        | estRows  | task      | access object | operator info                                                                          |\n+---------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+\n| MergeJoin_8               | 15625.00 | root      |               | left outer join, left key:repro_tidb__33039.t2.id, right key:repro_tidb__33039.t3.id   |\n| \u251c\u2500TableReader_18(Build)   | 10000.00 | root      |               | data:TableFullScan_17                                                                  |\n| \u2502 \u2514\u2500TableFullScan_17      | 10000.00 | cop[tikv] | table:t3      | keep order:true, stats:pseudo                                                          |\n| \u2514\u2500MergeJoin_9(Probe)      | 12500.00 | root      |               | left outer join, left key:repro_tidb__33039.t1.col1, right key:repro_tidb__33039.t2.id |\n|   \u251c\u2500TableReader_15(Build) | 10000.00 | root      |               | data:TableFullScan_14                                                                  |\n|   \u2502 \u2514\u2500TableFullScan_14    | 10000.00 | cop[tikv] | table:t2      | keep order:true, stats:pseudo                                                          |\n|   \u2514\u2500Sort_13(Probe)        | 10000.00 | root      |               | repro_tidb__33039.t1.col1                                                              |\n|     \u2514\u2500TableReader_12      | 10000.00 | root      |               | data:TableFullScan_11                                                                  |\n|       \u2514\u2500TableFullScan_11  | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                         |\n+---------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+",
+        "row_count": 11,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 11
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "TiDB #33041",
+    "link": "https://github.com/pingcap/tidb/issues/33041",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "observed_server_version": "5.7.25-TiDB-v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which missed -0",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "HASH_JOIN(t4, t3)",
+        "query": "SELECT /*+ hash_join(t4, t3)*/ t4.col1 FROM ((t1 RIGHT JOIN t2 ON t1.col2=t2.col3) LEFT JOIN t3 ON t2.col1=t3.id) LEFT JOIN t4 ON t3.id=t4.id;",
+        "explain_rows": [
+          [
+            "HashJoin_19",
+            "19511.72",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33041.t3.id, repro_tidb__33041.t4.id)]"
+          ],
+          [
+            "\u251c\u2500TableReader_42(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_41"
+          ],
+          [
+            "\u2502 \u2514\u2500TableFullScan_41",
+            "10000.00",
+            "cop[tikv]",
+            "table:t4",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500HashJoin_30(Probe)",
+            "15609.38",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33041.t2.col1, repro_tidb__33041.t3.id)]"
+          ],
+          [
+            "  \u251c\u2500TableReader_40(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_39"
+          ],
+          [
+            "  \u2502 \u2514\u2500TableFullScan_39",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "  \u2514\u2500HashJoin_32(Probe)",
+            "12487.50",
+            "root",
+            "",
+            "right outer join, equal:[eq(repro_tidb__33041.t1.col2, repro_tidb__33041.t2.col3)]"
+          ],
+          [
+            "    \u251c\u2500TableReader_36(Build)",
+            "9990.00",
+            "root",
+            "",
+            "data:Selection_35"
+          ],
+          [
+            "    \u2502 \u2514\u2500Selection_35",
+            "9990.00",
+            "cop[tikv]",
+            "",
+            "not(isnull(repro_tidb__33041.t1.col2))"
+          ],
+          [
+            "    \u2502   \u2514\u2500TableFullScan_34",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "    \u2514\u2500TableReader_38(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_37"
+          ],
+          [
+            "      \u2514\u2500TableFullScan_37",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+-----------------------------+----------+-----------+---------------+------------------------------------------------------------------------------------+\n| id                          | estRows  | task      | access object | operator info                                                                      |\n+-----------------------------+----------+-----------+---------------+------------------------------------------------------------------------------------+\n| HashJoin_19                 | 19511.72 | root      |               | left outer join, equal:[eq(repro_tidb__33041.t3.id, repro_tidb__33041.t4.id)]      |\n| \u251c\u2500TableReader_42(Build)     | 10000.00 | root      |               | data:TableFullScan_41                                                              |\n| \u2502 \u2514\u2500TableFullScan_41        | 10000.00 | cop[tikv] | table:t4      | keep order:false, stats:pseudo                                                     |\n| \u2514\u2500HashJoin_30(Probe)        | 15609.38 | root      |               | left outer join, equal:[eq(repro_tidb__33041.t2.col1, repro_tidb__33041.t3.id)]    |\n|   \u251c\u2500TableReader_40(Build)   | 10000.00 | root      |               | data:TableFullScan_39                                                              |\n|   \u2502 \u2514\u2500TableFullScan_39      | 10000.00 | cop[tikv] | table:t3      | keep order:false, stats:pseudo                                                     |\n|   \u2514\u2500HashJoin_32(Probe)      | 12487.50 | root      |               | right outer join, equal:[eq(repro_tidb__33041.t1.col2, repro_tidb__33041.t2.col3)] |\n|     \u251c\u2500TableReader_36(Build) | 9990.00  | root      |               | data:Selection_35                                                                  |\n|     \u2502 \u2514\u2500Selection_35        | 9990.00  | cop[tikv] |               | not(isnull(repro_tidb__33041.t1.col2))                                             |\n|     \u2502   \u2514\u2500TableFullScan_34  | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                     |\n|     \u2514\u2500TableReader_38(Probe) | 10000.00 | root      |               | data:TableFullScan_37                                                              |\n|       \u2514\u2500TableFullScan_37    | 10000.00 | cop[tikv] | table:t2      | keep order:false, stats:pseudo                                                     |\n+-----------------------------+----------+-----------+---------------+------------------------------------------------------------------------------------+",
+        "row_count": 19,
+        "rows_sample": [
+          [
+            "-0"
+          ],
+          [
+            "-0"
+          ],
+          [
+            "-0"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "-0"
+            ],
+            "count": 3
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 16
+          }
+        ]
+      },
+      {
+        "label": "MERGE_JOIN(t4, t3)",
+        "query": "SELECT /*+ merge_join(t4, t3)*/ t4.col1 FROM ((t1 RIGHT JOIN t2 ON t1.col2=t2.col3) LEFT JOIN t3 ON t2.col1=t3.id) LEFT JOIN t4 ON t3.id=t4.id;",
+        "explain_rows": [
+          [
+            "MergeJoin_10",
+            "19511.72",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33041.t3.id, right key:repro_tidb__33041.t4.id"
+          ],
+          [
+            "\u251c\u2500TableReader_26(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_25"
+          ],
+          [
+            "\u2502 \u2514\u2500TableFullScan_25",
+            "10000.00",
+            "cop[tikv]",
+            "table:t4",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500MergeJoin_11(Probe)",
+            "15609.38",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33041.t2.col1, right key:repro_tidb__33041.t3.id"
+          ],
+          [
+            "  \u251c\u2500TableReader_23(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_22"
+          ],
+          [
+            "  \u2502 \u2514\u2500TableFullScan_22",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "  \u2514\u2500Sort_20(Probe)",
+            "12487.50",
+            "root",
+            "",
+            "repro_tidb__33041.t2.col1"
+          ],
+          [
+            "    \u2514\u2500HashJoin_13",
+            "12487.50",
+            "root",
+            "",
+            "right outer join, equal:[eq(repro_tidb__33041.t1.col2, repro_tidb__33041.t2.col3)]"
+          ],
+          [
+            "      \u251c\u2500TableReader_17(Build)",
+            "9990.00",
+            "root",
+            "",
+            "data:Selection_16"
+          ],
+          [
+            "      \u2502 \u2514\u2500Selection_16",
+            "9990.00",
+            "cop[tikv]",
+            "",
+            "not(isnull(repro_tidb__33041.t1.col2))"
+          ],
+          [
+            "      \u2502   \u2514\u2500TableFullScan_15",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "      \u2514\u2500TableReader_19(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_18"
+          ],
+          [
+            "        \u2514\u2500TableFullScan_18",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+-------------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+\n| id                            | estRows  | task      | access object | operator info                                                                          |\n+-------------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+\n| MergeJoin_10                  | 19511.72 | root      |               | left outer join, left key:repro_tidb__33041.t3.id, right key:repro_tidb__33041.t4.id   |\n| \u251c\u2500TableReader_26(Build)       | 10000.00 | root      |               | data:TableFullScan_25                                                                  |\n| \u2502 \u2514\u2500TableFullScan_25          | 10000.00 | cop[tikv] | table:t4      | keep order:true, stats:pseudo                                                          |\n| \u2514\u2500MergeJoin_11(Probe)         | 15609.38 | root      |               | left outer join, left key:repro_tidb__33041.t2.col1, right key:repro_tidb__33041.t3.id |\n|   \u251c\u2500TableReader_23(Build)     | 10000.00 | root      |               | data:TableFullScan_22                                                                  |\n|   \u2502 \u2514\u2500TableFullScan_22        | 10000.00 | cop[tikv] | table:t3      | keep order:true, stats:pseudo                                                          |\n|   \u2514\u2500Sort_20(Probe)            | 12487.50 | root      |               | repro_tidb__33041.t2.col1                                                              |\n|     \u2514\u2500HashJoin_13             | 12487.50 | root      |               | right outer join, equal:[eq(repro_tidb__33041.t1.col2, repro_tidb__33041.t2.col3)]     |\n|       \u251c\u2500TableReader_17(Build) | 9990.00  | root      |               | data:Selection_16                                                                      |\n|       \u2502 \u2514\u2500Selection_16        | 9990.00  | cop[tikv] |               | not(isnull(repro_tidb__33041.t1.col2))                                                 |\n|       \u2502   \u2514\u2500TableFullScan_15  | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                         |\n|       \u2514\u2500TableReader_19(Probe) | 10000.00 | root      |               | data:TableFullScan_18                                                                  |\n|         \u2514\u2500TableFullScan_18    | 10000.00 | cop[tikv] | table:t2      | keep order:false, stats:pseudo                                                         |\n+-------------------------------+----------+-----------+---------------+----------------------------------------------------------------------------------------+",
+        "row_count": 19,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 19
+          }
+        ]
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "TiDB #33042",
+    "link": "https://github.com/pingcap/tidb/issues/33042",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "observed_server_version": "5.7.25-TiDB-v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which returned empty resultset",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "HASH_JOIN(t3, t4, t1, t2)",
+        "query": "SELECT /*+ hash_join(t3, t4, t1, t2)*/ t1.id FROM ((t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id) LEFT JOIN t4 ON t3.col1=t4.id WHERE !(t3.col1<=>t2.col1);",
+        "explain_rows": [
+          [
+            "Projection_11",
+            "12500.00",
+            "root",
+            "",
+            "repro_tidb__33042.t1.id"
+          ],
+          [
+            "\u2514\u2500Selection_12",
+            "12500.00",
+            "root",
+            "",
+            "not(nulleq(repro_tidb__33042.t3.col1, repro_tidb__33042.t2.col1))"
+          ],
+          [
+            "  \u2514\u2500HashJoin_22",
+            "15625.00",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33042.t2.id, repro_tidb__33042.t3.id)]"
+          ],
+          [
+            "    \u251c\u2500IndexReader_42(Build)",
+            "10000.00",
+            "root",
+            "",
+            "index:IndexFullScan_41"
+          ],
+          [
+            "    \u2502 \u2514\u2500IndexFullScan_41",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3, index:PRIMARY(id, col1)",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "    \u2514\u2500HashJoin_33(Probe)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, equal:[eq(repro_tidb__33042.t1.col1, repro_tidb__33042.t2.id)]"
+          ],
+          [
+            "      \u251c\u2500TableReader_38(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_37"
+          ],
+          [
+            "      \u2502 \u2514\u2500TableFullScan_37",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "      \u2514\u2500TableReader_36(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_35"
+          ],
+          [
+            "        \u2514\u2500TableFullScan_35",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+-------------------------------+----------+-----------+-----------------------------------+---------------------------------------------------------------------------------+\n| id                            | estRows  | task      | access object                     | operator info                                                                   |\n+-------------------------------+----------+-----------+-----------------------------------+---------------------------------------------------------------------------------+\n| Projection_11                 | 12500.00 | root      |                                   | repro_tidb__33042.t1.id                                                         |\n| \u2514\u2500Selection_12                | 12500.00 | root      |                                   | not(nulleq(repro_tidb__33042.t3.col1, repro_tidb__33042.t2.col1))               |\n|   \u2514\u2500HashJoin_22               | 15625.00 | root      |                                   | left outer join, equal:[eq(repro_tidb__33042.t2.id, repro_tidb__33042.t3.id)]   |\n|     \u251c\u2500IndexReader_42(Build)   | 10000.00 | root      |                                   | index:IndexFullScan_41                                                          |\n|     \u2502 \u2514\u2500IndexFullScan_41      | 10000.00 | cop[tikv] | table:t3, index:PRIMARY(id, col1) | keep order:false, stats:pseudo                                                  |\n|     \u2514\u2500HashJoin_33(Probe)      | 12500.00 | root      |                                   | left outer join, equal:[eq(repro_tidb__33042.t1.col1, repro_tidb__33042.t2.id)] |\n|       \u251c\u2500TableReader_38(Build) | 10000.00 | root      |                                   | data:TableFullScan_37                                                           |\n|       \u2502 \u2514\u2500TableFullScan_37    | 10000.00 | cop[tikv] | table:t2                          | keep order:false, stats:pseudo                                                  |\n|       \u2514\u2500TableReader_36(Probe) | 10000.00 | root      |                                   | data:TableFullScan_35                                                           |\n|         \u2514\u2500TableFullScan_35    | 10000.00 | cop[tikv] | table:t1                          | keep order:false, stats:pseudo                                                  |\n+-------------------------------+----------+-----------+-----------------------------------+---------------------------------------------------------------------------------+",
+        "row_count": 1,
+        "rows_sample": [
+          [
+            "11"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "11"
+            ],
+            "count": 1
+          }
+        ]
+      },
+      {
+        "label": "MERGE_JOIN(t3, t4, t1, t2)",
+        "query": "SELECT /*+ merge_join(t3, t4, t1, t2)*/ t1.id FROM ((t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id) LEFT JOIN t4 ON t3.col1=t4.id WHERE !(t3.col1<=>t2.col1);",
+        "explain_rows": [
+          [
+            "Projection_11",
+            "12500.00",
+            "root",
+            "",
+            "repro_tidb__33042.t1.id"
+          ],
+          [
+            "\u2514\u2500Selection_12",
+            "12500.00",
+            "root",
+            "",
+            "not(nulleq(repro_tidb__33042.t3.col1, repro_tidb__33042.t2.col1))"
+          ],
+          [
+            "  \u2514\u2500MergeJoin_13",
+            "15625.00",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33042.t2.id, right key:repro_tidb__33042.t3.id"
+          ],
+          [
+            "    \u251c\u2500IndexReader_23(Build)",
+            "10000.00",
+            "root",
+            "",
+            "index:IndexFullScan_22"
+          ],
+          [
+            "    \u2502 \u2514\u2500IndexFullScan_22",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3, index:PRIMARY(id, col1)",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "    \u2514\u2500MergeJoin_14(Probe)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, left key:repro_tidb__33042.t1.col1, right key:repro_tidb__33042.t2.id"
+          ],
+          [
+            "      \u251c\u2500TableReader_20(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_19"
+          ],
+          [
+            "      \u2502 \u2514\u2500TableFullScan_19",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:true, stats:pseudo"
+          ],
+          [
+            "      \u2514\u2500Sort_18(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "repro_tidb__33042.t1.col1"
+          ],
+          [
+            "        \u2514\u2500TableReader_17",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_16"
+          ],
+          [
+            "          \u2514\u2500TableFullScan_16",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+-------------------------------+----------+-----------+-----------------------------------+----------------------------------------------------------------------------------------+\n| id                            | estRows  | task      | access object                     | operator info                                                                          |\n+-------------------------------+----------+-----------+-----------------------------------+----------------------------------------------------------------------------------------+\n| Projection_11                 | 12500.00 | root      |                                   | repro_tidb__33042.t1.id                                                                |\n| \u2514\u2500Selection_12                | 12500.00 | root      |                                   | not(nulleq(repro_tidb__33042.t3.col1, repro_tidb__33042.t2.col1))                      |\n|   \u2514\u2500MergeJoin_13              | 15625.00 | root      |                                   | left outer join, left key:repro_tidb__33042.t2.id, right key:repro_tidb__33042.t3.id   |\n|     \u251c\u2500IndexReader_23(Build)   | 10000.00 | root      |                                   | index:IndexFullScan_22                                                                 |\n|     \u2502 \u2514\u2500IndexFullScan_22      | 10000.00 | cop[tikv] | table:t3, index:PRIMARY(id, col1) | keep order:true, stats:pseudo                                                          |\n|     \u2514\u2500MergeJoin_14(Probe)     | 12500.00 | root      |                                   | left outer join, left key:repro_tidb__33042.t1.col1, right key:repro_tidb__33042.t2.id |\n|       \u251c\u2500TableReader_20(Build) | 10000.00 | root      |                                   | data:TableFullScan_19                                                                  |\n|       \u2502 \u2514\u2500TableFullScan_19    | 10000.00 | cop[tikv] | table:t2                          | keep order:true, stats:pseudo                                                          |\n|       \u2514\u2500Sort_18(Probe)        | 10000.00 | root      |                                   | repro_tidb__33042.t1.col1                                                              |\n|         \u2514\u2500TableReader_17      | 10000.00 | root      |                                   | data:TableFullScan_16                                                                  |\n|           \u2514\u2500TableFullScan_16  | 10000.00 | cop[tikv] | table:t1                          | keep order:false, stats:pseudo                                                         |\n+-------------------------------+----------+-----------+-----------------------------------+----------------------------------------------------------------------------------------+",
+        "row_count": 0,
+        "rows_sample": [],
+        "multiset": []
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "TiDB #33046",
+    "link": "https://github.com/pingcap/tidb/issues/33046",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "observed_server_version": "5.7.25-TiDB-v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which missed rows",
+    "plans_differ": true,
+    "results_differ": true,
+    "reproduced": true,
+    "variants": [
+      {
+        "label": "HASH_JOIN(t3, t1, t2)",
+        "query": "SELECT /*+ hash_join(t3, t1, t2)*/ t1.id FROM (t1 LEFT JOIN t2 ON t1.col1=t2.col1) RIGHT JOIN t3 ON t2.col1=t3.col1;",
+        "explain_rows": [
+          [
+            "HashJoin_11",
+            "15625.00",
+            "root",
+            "",
+            "right outer join, equal:[eq(repro_tidb__33046.t2.col1, Column#10)]"
+          ],
+          [
+            "\u251c\u2500Projection_19(Build)",
+            "10000.00",
+            "root",
+            "",
+            "cast(repro_tidb__33046.t3.col1, double BINARY)->Column#10"
+          ],
+          [
+            "\u2502 \u2514\u2500TableReader_21",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_20"
+          ],
+          [
+            "\u2502   \u2514\u2500TableFullScan_20",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500HashJoin_12(Probe)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, equal:[eq(Column#8, repro_tidb__33046.t2.col1)]"
+          ],
+          [
+            "  \u251c\u2500TableReader_18(Build)",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_17"
+          ],
+          [
+            "  \u2502 \u2514\u2500TableFullScan_17",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "  \u2514\u2500Projection_14(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "repro_tidb__33046.t1.id, cast(repro_tidb__33046.t1.col1, double BINARY)->Column#8"
+          ],
+          [
+            "    \u2514\u2500TableReader_16",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_15"
+          ],
+          [
+            "      \u2514\u2500TableFullScan_15",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+---------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+\n| id                        | estRows  | task      | access object | operator info                                                                     |\n+---------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+\n| HashJoin_11               | 15625.00 | root      |               | right outer join, equal:[eq(repro_tidb__33046.t2.col1, Column#10)]                |\n| \u251c\u2500Projection_19(Build)    | 10000.00 | root      |               | cast(repro_tidb__33046.t3.col1, double BINARY)->Column#10                         |\n| \u2502 \u2514\u2500TableReader_21        | 10000.00 | root      |               | data:TableFullScan_20                                                             |\n| \u2502   \u2514\u2500TableFullScan_20    | 10000.00 | cop[tikv] | table:t3      | keep order:false, stats:pseudo                                                    |\n| \u2514\u2500HashJoin_12(Probe)      | 12500.00 | root      |               | left outer join, equal:[eq(Column#8, repro_tidb__33046.t2.col1)]                  |\n|   \u251c\u2500TableReader_18(Build) | 10000.00 | root      |               | data:TableFullScan_17                                                             |\n|   \u2502 \u2514\u2500TableFullScan_17    | 10000.00 | cop[tikv] | table:t2      | keep order:false, stats:pseudo                                                    |\n|   \u2514\u2500Projection_14(Probe)  | 10000.00 | root      |               | repro_tidb__33046.t1.id, cast(repro_tidb__33046.t1.col1, double BINARY)->Column#8 |\n|     \u2514\u2500TableReader_16      | 10000.00 | root      |               | data:TableFullScan_15                                                             |\n|       \u2514\u2500TableFullScan_15  | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                    |\n+---------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+",
+        "row_count": 114,
+        "rows_sample": [
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ],
+          [
+            "22"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "22"
+            ],
+            "count": 52
+          },
+          {
+            "row": [
+              "29"
+            ],
+            "count": 52
+          },
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 10
+          }
+        ]
+      },
+      {
+        "label": "MERGE_JOIN(t3, t1, t2)",
+        "query": "SELECT /*+ merge_join(t3, t1, t2)*/ t1.id FROM (t1 LEFT JOIN t2 ON t1.col1=t2.col1) RIGHT JOIN t3 ON t2.col1=t3.col1;",
+        "explain_rows": [
+          [
+            "MergeJoin_10",
+            "15625.00",
+            "root",
+            "",
+            "right outer join, left key:repro_tidb__33046.t2.col1, right key:Column#10"
+          ],
+          [
+            "\u251c\u2500MergeJoin_11(Build)",
+            "12500.00",
+            "root",
+            "",
+            "left outer join, left key:Column#8, right key:repro_tidb__33046.t2.col1"
+          ],
+          [
+            "\u2502 \u251c\u2500Sort_19(Build)",
+            "10000.00",
+            "root",
+            "",
+            "repro_tidb__33046.t2.col1"
+          ],
+          [
+            "\u2502 \u2502 \u2514\u2500TableReader_18",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_17"
+          ],
+          [
+            "\u2502 \u2502   \u2514\u2500TableFullScan_17",
+            "10000.00",
+            "cop[tikv]",
+            "table:t2",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "\u2502 \u2514\u2500Sort_16(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "Column#8"
+          ],
+          [
+            "\u2502   \u2514\u2500Projection_13",
+            "10000.00",
+            "root",
+            "",
+            "repro_tidb__33046.t1.id, cast(repro_tidb__33046.t1.col1, double BINARY)->Column#8"
+          ],
+          [
+            "\u2502     \u2514\u2500TableReader_15",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_14"
+          ],
+          [
+            "\u2502       \u2514\u2500TableFullScan_14",
+            "10000.00",
+            "cop[tikv]",
+            "table:t1",
+            "keep order:false, stats:pseudo"
+          ],
+          [
+            "\u2514\u2500Sort_26(Probe)",
+            "10000.00",
+            "root",
+            "",
+            "Column#10"
+          ],
+          [
+            "  \u2514\u2500Projection_21",
+            "10000.00",
+            "root",
+            "",
+            "cast(repro_tidb__33046.t3.col1, double BINARY)->Column#10"
+          ],
+          [
+            "    \u2514\u2500TableReader_23",
+            "10000.00",
+            "root",
+            "",
+            "data:TableFullScan_22"
+          ],
+          [
+            "      \u2514\u2500TableFullScan_22",
+            "10000.00",
+            "cop[tikv]",
+            "table:t3",
+            "keep order:false, stats:pseudo"
+          ]
+        ],
+        "explain_table": "+----------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+\n| id                         | estRows  | task      | access object | operator info                                                                     |\n+----------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+\n| MergeJoin_10               | 15625.00 | root      |               | right outer join, left key:repro_tidb__33046.t2.col1, right key:Column#10         |\n| \u251c\u2500MergeJoin_11(Build)      | 12500.00 | root      |               | left outer join, left key:Column#8, right key:repro_tidb__33046.t2.col1           |\n| \u2502 \u251c\u2500Sort_19(Build)         | 10000.00 | root      |               | repro_tidb__33046.t2.col1                                                         |\n| \u2502 \u2502 \u2514\u2500TableReader_18       | 10000.00 | root      |               | data:TableFullScan_17                                                             |\n| \u2502 \u2502   \u2514\u2500TableFullScan_17   | 10000.00 | cop[tikv] | table:t2      | keep order:false, stats:pseudo                                                    |\n| \u2502 \u2514\u2500Sort_16(Probe)         | 10000.00 | root      |               | Column#8                                                                          |\n| \u2502   \u2514\u2500Projection_13        | 10000.00 | root      |               | repro_tidb__33046.t1.id, cast(repro_tidb__33046.t1.col1, double BINARY)->Column#8 |\n| \u2502     \u2514\u2500TableReader_15     | 10000.00 | root      |               | data:TableFullScan_14                                                             |\n| \u2502       \u2514\u2500TableFullScan_14 | 10000.00 | cop[tikv] | table:t1      | keep order:false, stats:pseudo                                                    |\n| \u2514\u2500Sort_26(Probe)           | 10000.00 | root      |               | Column#10                                                                         |\n|   \u2514\u2500Projection_21          | 10000.00 | root      |               | cast(repro_tidb__33046.t3.col1, double BINARY)->Column#10                         |\n|     \u2514\u2500TableReader_23       | 10000.00 | root      |               | data:TableFullScan_22                                                             |\n|       \u2514\u2500TableFullScan_22   | 10000.00 | cop[tikv] | table:t3      | keep order:false, stats:pseudo                                                    |\n+----------------------------+----------+-----------+---------------+-----------------------------------------------------------------------------------+",
+        "row_count": 14,
+        "rows_sample": [
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ],
+          [
+            "NULL"
+          ]
+        ],
+        "multiset": [
+          {
+            "row": [
+              "NULL"
+            ],
+            "count": 14
+          }
+        ]
+      }
+    ],
+    "error": null
+  }
+]

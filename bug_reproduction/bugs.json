@@ -1,0 +1,314 @@
+[
+  {
+    "id": "MySQL #106713",
+    "link": "https://bugs.mysql.com/bug.php?id=106713",
+    "dbms": "MySQL",
+    "affected_version": "8.0.28",
+    "docker_image": "mysql:8.0.28",
+    "title": "Incorrect Semi-join Execution",
+    "setup_sql": [
+      "CREATE TABLE IF NOT EXISTS t0(c0 DECIMAL ZEROFILL COLUMN_FORMAT DEFAULT);",
+      "INSERT INTO t0(c0) VALUES (NULL), (2000-09-06), (NULL);",
+      "INSERT INTO t0(c0) VALUES (NULL);",
+      "INSERT INTO t0(c0) VALUES (2016-02-18);"
+    ],
+    "variants": [
+      {
+        "label": "default (semijoin=on)",
+        "pre_sql": [],
+        "query": "SELECT t0.c0 FROM t0 WHERE t0.c0 IN (SELECT t0.c0 FROM t0 WHERE (t0.c0 NOT IN (SELECT t0.c0 FROM t0 WHERE t0.c0)) = (t0.c0));",
+        "post_sql": []
+      },
+      {
+        "label": "no_semijoin() hint",
+        "pre_sql": [],
+        "query": "SELECT t0.c0 FROM t0 WHERE t0.c0 IN (SELECT /*+ no_semijoin() */ t0.c0 FROM t0 WHERE (t0.c0 NOT IN (SELECT t0.c0 FROM t0 WHERE t0.c0)) = (t0.c0));",
+        "post_sql": []
+      }
+    ]
+  },
+  {
+    "id": "MySQL #109211",
+    "link": "https://bugs.mysql.com/bug.php?id=109211",
+    "dbms": "MySQL",
+    "affected_version": "8.0.31",
+    "docker_image": "mysql:8.0.31",
+    "title": "Incorrect Left Outer Join Execution",
+    "setup_sql": [
+      "CREATE TABLE t0 (c0 smallint DEFAULT NULL);",
+      "CREATE TABLE t1 (c0 decimal(10,0));",
+      "CREATE TABLE t2 (c0 decimal(10,0) unsigned zerofill DEFAULT NULL);",
+      "INSERT INTO t0 VALUES (NULL), (0), (1);",
+      "INSERT INTO t1 VALUES (0), (1);",
+      "INSERT INTO t2 VALUES (NULL), (0);"
+    ],
+    "variants": [
+      {
+        "label": "default (block_nested_loop=on / hash_join)",
+        "pre_sql": ["SET SESSION optimizer_switch='block_nested_loop=on';"],
+        "query": "SELECT t2.c0 FROM t2 CROSS JOIN t0 RIGHT OUTER JOIN t1 ON t1.c0 = t0.c0;",
+        "post_sql": []
+      },
+      {
+        "label": "block_nested_loop=off",
+        "pre_sql": ["SET SESSION optimizer_switch='block_nested_loop=off';"],
+        "query": "SELECT t2.c0 FROM t2 CROSS JOIN t0 RIGHT OUTER JOIN t1 ON t1.c0 = t0.c0;",
+        "post_sql": ["SET SESSION optimizer_switch='block_nested_loop=on';"]
+      }
+    ]
+  },
+  {
+    "id": "MDEV-28214",
+    "link": "https://jira.mariadb.org/browse/MDEV-28214",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling BKA and BKAH Join Algorithms",
+    "setup_sql": [
+      "CREATE TABLE t1 (c0 bigint(20) DEFAULT NULL);",
+      "INSERT INTO t1 VALUES (1777060672), (-1998952811), (-1723924625), (-191675722), (-998119991), (2062393966);",
+      "CREATE TABLE t2 (c0 double NOT NULL, c1 varchar(100) NOT NULL, PRIMARY KEY (c1));",
+      "INSERT INTO t2 VALUES (-926353679, '');",
+      "CREATE TABLE t3 (c0 mediumint(9) NOT NULL, c1 tinyint(1) NOT NULL);",
+      "CREATE TABLE t4 (c0 double NOT NULL, c1 varchar(100) NOT NULL, PRIMARY KEY (c1));",
+      "INSERT INTO t4 VALUES (507649242, '{P6\\'Kd'), (1245950477, ' '), (-2053299370, '5fL');"
+    ],
+    "variants": [
+      {
+        "label": "default (join_cache_bka=on)",
+        "pre_sql": ["SET SESSION optimizer_switch='join_cache_bka=on';"],
+        "query": "SELECT t3.c0 FROM t3 RIGHT OUTER JOIN t4 ON t3.c1 = t4.c1 JOIN t2 ON t2.c1 = t4.c1 CROSS JOIN t1;",
+        "post_sql": []
+      },
+      {
+        "label": "join_cache_bka=off",
+        "pre_sql": ["SET SESSION optimizer_switch='join_cache_bka=off';"],
+        "query": "SELECT t3.c0 FROM t3 RIGHT OUTER JOIN t4 ON t3.c1 = t4.c1 JOIN t2 ON t2.c1 = t4.c1 CROSS JOIN t1;",
+        "post_sql": ["SET SESSION optimizer_switch='join_cache_bka=on';"]
+      }
+    ]
+  },
+  {
+    "id": "MDEV-28215",
+    "link": "https://jira.mariadb.org/browse/MDEV-28215",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling BNLH and BKAH Join Algorithms",
+    "setup_sql": [
+      "CREATE TABLE t1 (c0 varchar(100) NOT NULL, KEY ic1 (c0));",
+      "INSERT INTO t1 VALUES (' '), ('-1555786384'), ('0OqU'), ('<kWmNizZ');",
+      "CREATE TABLE t2 (c0 varchar(100) NOT NULL);",
+      "INSERT INTO t2 VALUES ('Yc'), ('L*1'), ('-239020720'), (''), ('D47');"
+    ],
+    "variants": [
+      {
+        "label": "join_cache_level=4, join_cache_hashed=on",
+        "pre_sql": [
+          "SET SESSION join_cache_level = 4;",
+          "SET SESSION optimizer_switch='join_cache_hashed=on';"
+        ],
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c0 = t2.c0;",
+        "post_sql": []
+      },
+      {
+        "label": "join_cache_level=4, join_cache_hashed=off",
+        "pre_sql": [
+          "SET SESSION join_cache_level = 4;",
+          "SET SESSION optimizer_switch='join_cache_hashed=off';"
+        ],
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c0 = t2.c0;",
+        "post_sql": ["SET SESSION optimizer_switch='join_cache_hashed=on';"]
+      }
+    ]
+  },
+  {
+    "id": "MDEV-28216",
+    "link": "https://jira.mariadb.org/browse/MDEV-28216",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.2",
+    "docker_image": "mariadb:10.8.2",
+    "title": "Incorrect Join Execution When Controlling Outer Join Operations",
+    "setup_sql": [
+      "CREATE TABLE t1 (c0 char(100) DEFAULT NULL, KEY ic0 (c0));",
+      "INSERT INTO t1 VALUES ('!n0-dZx*'),('1678835511'),('E'),('QZI');",
+      "CREATE TABLE t2 (c0 varchar(100) DEFAULT NULL, c1 char(100) DEFAULT NULL, UNIQUE KEY c0 (c0));",
+      "INSERT INTO t2 VALUES ('-145500836','\\n'),('^U?N','');",
+      "CREATE TABLE t3 (c0 char(100) NOT NULL, c1 varchar(100) DEFAULT NULL, PRIMARY KEY (c0));",
+      "INSERT INTO t3 VALUES ('','\\\\1idpE'),('-323326722','');"
+    ],
+    "variants": [
+      {
+        "label": "default (outer_join_with_cache=on)",
+        "pre_sql": ["SET SESSION optimizer_switch='outer_join_with_cache=on';"],
+        "query": "SELECT t3.c0 FROM t1 CROSS JOIN t2 LEFT OUTER JOIN t3 ON t2.c1 = t3.c1 WHERE (t1.c0 IN ((t2.c0 REGEXP t2.c1), t2.c0));",
+        "post_sql": []
+      },
+      {
+        "label": "outer_join_with_cache=off",
+        "pre_sql": ["SET SESSION optimizer_switch='outer_join_with_cache=off';"],
+        "query": "SELECT t3.c0 FROM t1 CROSS JOIN t2 LEFT OUTER JOIN t3 ON t2.c1 = t3.c1 WHERE (t1.c0 IN ((t2.c0 REGEXP t2.c1), t2.c0));",
+        "post_sql": ["SET SESSION optimizer_switch='outer_join_with_cache=on';"]
+      }
+    ]
+  },
+  {
+    "id": "MDEV-29695",
+    "link": "https://jira.mariadb.org/browse/MDEV-29695",
+    "dbms": "MariaDB",
+    "affected_version": "10.8.5",
+    "docker_image": "mariadb:10.8.5",
+    "title": "Incorrect Join Execution When Controlling Join Cache",
+    "setup_sql": [
+      "CREATE TABLE t1 (c0 int(11) NOT NULL, c1 varchar(117) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+      "INSERT INTO t1 VALUES (-1163295139, ''), (114582533, ' '), (-1545545040, '');",
+      "CREATE TABLE t2 (c0 int(11) NOT NULL, c1 varchar(23) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+      "CREATE TABLE t3 (c0 int(11) NOT NULL, c1 varchar(79) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+      "INSERT INTO t3 VALUES (1444867772, '8'), (1042894530, '');"
+    ],
+    "variants": [
+      {
+        "label": "join_cache_level=7, join_cache_incremental=on",
+        "pre_sql": [
+          "SET SESSION join_cache_level = 7;",
+          "SET SESSION optimizer_switch='join_cache_incremental=on';"
+        ],
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c1 = t2.c1 RIGHT OUTER JOIN t3 ON t1.c1 = t3.c1;",
+        "post_sql": []
+      },
+      {
+        "label": "join_cache_level=7, join_cache_incremental=off",
+        "pre_sql": [
+          "SET SESSION join_cache_level = 7;",
+          "SET SESSION optimizer_switch='join_cache_incremental=off';"
+        ],
+        "query": "SELECT t2.c0 FROM t2 RIGHT OUTER JOIN t1 ON t1.c1 = t2.c1 RIGHT OUTER JOIN t3 ON t1.c1 = t3.c1;",
+        "post_sql": ["SET SESSION optimizer_switch='join_cache_incremental=on';"]
+      }
+    ]
+  },
+  {
+    "id": "TiDB #33039",
+    "link": "https://github.com/pingcap/tidb/issues/33039",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Incorrect Merge Join Execution when transforming hash join to merge join",
+    "setup_sql": [
+      "CREATE TABLE t1 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) DEFAULT NULL, col2 double DEFAULT NULL, PRIMARY KEY (id));",
+      "CREATE TABLE t2 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) NOT NULL, col2 double DEFAULT NULL, col3 varchar(511) DEFAULT NULL, PRIMARY KEY (id));",
+      "CREATE TABLE t3 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) DEFAULT NULL, col2 varchar(511) DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t1 VALUES (1,NULL,NULL),(2,NULL,NULL),(3,NULL,NULL),(4,1,NULL),(5,NULL,NULL),(6,NULL,NULL),(7,-1,NULL),(8,NULL,NULL),(9,0,NULL),(10,65535,NULL),(11,-1,NULL);",
+      "INSERT INTO t2 VALUES (4,65535,NULL,NULL),(5,65535,NULL,NULL),(6,1,NULL,NULL),(7,1,NULL,'2020-02-02 02:02:00'),(8,1,NULL,'-0'),(1,-1,NULL,NULL),(2,0,NULL,''),(3,-1,NULL,'-0'),(9,0,NULL,'1'),(10,-1,NULL,'false');",
+      "INSERT INTO t3 VALUES (1,-1,'>Aze9K'),(2,-1,'>Aze9K'),(3,-1,'>Aze9K'),(4,-1,'>Aze9K'),(5,-1,'>Aze9K'),(6,-1,'>Aze9K'),(7,-1,'>Aze9K'),(8,-1,'>Aze9K'),(9,-1,'>Aze9K'),(10,-1,'>Aze9K'),(11,-1,'>Aze9K'),(12,-1,'>Aze9K'),(13,-1,'>Aze9K'),(14,-1,'>Aze9K'),(15,-1,'>Aze9K');"
+    ],
+    "variants": [
+      {
+        "label": "HASH_JOIN(t1, t3)",
+        "pre_sql": [],
+        "query": "SELECT /*+ hash_join(t1, t3)*/ t3.col2 FROM (t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id;",
+        "post_sql": []
+      },
+      {
+        "label": "MERGE_JOIN(t1, t3)",
+        "pre_sql": [],
+        "query": "SELECT /*+ merge_join(t1, t3)*/ t3.col2 FROM (t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id;",
+        "post_sql": []
+      }
+    ]
+  },
+  {
+    "id": "TiDB #33041",
+    "link": "https://github.com/pingcap/tidb/issues/33041",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which missed -0",
+    "setup_sql": [
+      "CREATE TABLE t1 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) NOT NULL, col2 varchar(511) DEFAULT NULL, PRIMARY KEY (id,col1));",
+      "CREATE TABLE t2 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) NOT NULL, col2 double DEFAULT NULL, col3 varchar(511) DEFAULT NULL, PRIMARY KEY (id,col1));",
+      "CREATE TABLE t3 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 double DEFAULT NULL, PRIMARY KEY (id));",
+      "CREATE TABLE t4 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 varchar(511) DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t1 VALUES (39,65535,'-0'),(40,65535,NULL),(35,1,'NULL'),(37,1,NULL),(42,1,'1'),(46,1,'0000-00-00 00:00:00'),(36,-1,'2020-02-02 02:02:00'),(38,0,''),(41,0,'-0'),(43,-1,'-0'),(44,-1,'true'),(45,0,'1'),(47,0,'0'),(48,-1,'2020-02-02 02:02:00');",
+      "INSERT INTO t2 VALUES (11,1,NULL,NULL),(13,1,NULL,'1'),(2,-1,NULL,NULL),(3,-1,NULL,'0000-00-00 00:00:00'),(4,-1,NULL,''),(5,0,NULL,NULL),(6,0,NULL,'0'),(7,0,NULL,NULL),(8,0,NULL,NULL),(9,-1,NULL,'-0'),(10,-1,NULL,' '),(12,-1,NULL,'2020-02-02 02:02:00'),(1,65535,NULL,'1'),(14,65535,NULL,NULL);",
+      "INSERT INTO t3 VALUES (1,NULL),(2,NULL),(3,NULL),(4,NULL),(5,NULL),(6,NULL),(7,NULL),(8,NULL),(9,NULL),(10,NULL),(11,NULL),(12,NULL);",
+      "INSERT INTO t4 VALUES (1,'-0'),(2,'NULL'),(3,NULL),(4,'-0'),(5,'-1'),(6,'true'),(7,NULL),(8,'true'),(9,NULL),(10,'0'),(11,NULL);"
+    ],
+    "variants": [
+      {
+        "label": "HASH_JOIN(t4, t3)",
+        "pre_sql": [],
+        "query": "SELECT /*+ hash_join(t4, t3)*/ t4.col1 FROM ((t1 RIGHT JOIN t2 ON t1.col2=t2.col3) LEFT JOIN t3 ON t2.col1=t3.id) LEFT JOIN t4 ON t3.id=t4.id;",
+        "post_sql": []
+      },
+      {
+        "label": "MERGE_JOIN(t4, t3)",
+        "pre_sql": [],
+        "query": "SELECT /*+ merge_join(t4, t3)*/ t4.col1 FROM ((t1 RIGHT JOIN t2 ON t1.col2=t2.col3) LEFT JOIN t3 ON t2.col1=t3.id) LEFT JOIN t4 ON t3.id=t4.id;",
+        "post_sql": []
+      }
+    ]
+  },
+  {
+    "id": "TiDB #33042",
+    "link": "https://github.com/pingcap/tidb/issues/33042",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which returned empty resultset",
+    "setup_sql": [
+      "CREATE TABLE t1 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t1 VALUES (1,65535),(2,65535),(3,-1),(4,NULL),(5,-1),(6,NULL),(7,-1),(8,NULL),(9,0),(10,NULL),(11,1),(12,NULL),(13,NULL),(14,65535),(15,-1),(16,NULL),(17,0);",
+      "CREATE TABLE t2 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t2 VALUES (1,NULL),(2,65535),(3,0),(4,0),(5,0),(6,NULL),(7,NULL),(8,NULL),(9,65535),(10,NULL),(11,NULL),(12,-1),(13,1),(14,0),(15,65535);",
+      "CREATE TABLE t3 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) NOT NULL, PRIMARY KEY (id,col1));",
+      "INSERT INTO t3 VALUES (1,0),(3,-1),(5,-1),(8,0),(10,-1),(11,-1),(12,0),(9,1),(2,65535),(4,65535),(6,65535),(7,65535);",
+      "CREATE TABLE t4 (id bigint(64) NOT NULL AUTO_INCREMENT, PRIMARY KEY (id));",
+      "INSERT INTO t4 VALUES (19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30);"
+    ],
+    "variants": [
+      {
+        "label": "HASH_JOIN(t3, t4, t1, t2)",
+        "pre_sql": [],
+        "query": "SELECT /*+ hash_join(t3, t4, t1, t2)*/ t1.id FROM ((t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id) LEFT JOIN t4 ON t3.col1=t4.id WHERE !(t3.col1<=>t2.col1);",
+        "post_sql": []
+      },
+      {
+        "label": "MERGE_JOIN(t3, t4, t1, t2)",
+        "pre_sql": [],
+        "query": "SELECT /*+ merge_join(t3, t4, t1, t2)*/ t1.id FROM ((t1 LEFT JOIN t2 ON t1.col1=t2.id) LEFT JOIN t3 ON t2.id=t3.id) LEFT JOIN t4 ON t3.col1=t4.id WHERE !(t3.col1<=>t2.col1);",
+        "post_sql": []
+      }
+    ]
+  },
+  {
+    "id": "TiDB #33046",
+    "link": "https://github.com/pingcap/tidb/issues/33046",
+    "dbms": "TiDB",
+    "affected_version": "v5.4.0",
+    "docker_image": "pingcap/tidb:v5.4.0",
+    "title": "Merge Join executed incorrect resultset which missed rows",
+    "setup_sql": [
+      "CREATE TABLE t1 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 varchar(511) DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t1 VALUES (12,NULL),(13,''),(14,'0000-00-00 00:00:00'),(15,NULL),(16,NULL),(17,' '),(18,NULL),(19,NULL),(20,' '),(21,'0'),(22,'-1'),(23,'0000-00-00 00:00:00'),(24,'0'),(25,NULL),(26,'2020-02-02 02:02:00'),(27,'0000-00-00 00:00:00'),(28,NULL),(29,'-1'),(30,'1');",
+      "CREATE TABLE t2 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 double DEFAULT NULL, PRIMARY KEY (id));",
+      "INSERT INTO t2 VALUES (1,-1),(2,-1),(3,-1),(4,-1),(5,-1),(6,-1),(7,-1),(8,-1),(9,-1),(10,-1),(11,-1),(12,-1),(13,-1);",
+      "CREATE TABLE t3 (id bigint(64) NOT NULL AUTO_INCREMENT, col1 int(16) NOT NULL, PRIMARY KEY (id,col1));",
+      "INSERT INTO t3 VALUES (2,-1),(5,0),(8,0),(10,-1),(11,-1),(12,-1),(4,1),(7,1),(13,1),(1,65535),(3,65535),(6,65535),(9,65535),(14,65535);"
+    ],
+    "variants": [
+      {
+        "label": "HASH_JOIN(t3, t1, t2)",
+        "pre_sql": [],
+        "query": "SELECT /*+ hash_join(t3, t1, t2)*/ t1.id FROM (t1 LEFT JOIN t2 ON t1.col1=t2.col1) RIGHT JOIN t3 ON t2.col1=t3.col1;",
+        "post_sql": []
+      },
+      {
+        "label": "MERGE_JOIN(t3, t1, t2)",
+        "pre_sql": [],
+        "query": "SELECT /*+ merge_join(t3, t1, t2)*/ t1.id FROM (t1 LEFT JOIN t2 ON t1.col1=t2.col1) RIGHT JOIN t3 ON t2.col1=t3.col1;",
+        "post_sql": []
+      }
+    ]
+  }
+]

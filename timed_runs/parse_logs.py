@@ -24,8 +24,12 @@ def parse_run(run_dir: Path) -> dict | None:
     elapsed_h = max(meta.get("elapsed_s", 1) / 3600.0, 1e-6)
     qph = round(queries / elapsed_h, 1)
 
-    # Count bug/mismatch log files produced by SQLancer in run_dir/logs/
-    bug_logs = list((run_dir / "logs").rglob("*.log")) if (run_dir / "logs").exists() else []
+    # Count bug/mismatch log files produced by SQLancer in run_dir/logs/ (exclude *-cur.log execution traces)
+    bug_logs = (
+        [p for p in (run_dir / "logs").rglob("*.log") if not p.name.endswith("-cur.log")]
+        if (run_dir / "logs").exists()
+        else []
+    )
     return {
         "dbms": meta["dbms"],
         "oracle": meta["oracle"],
